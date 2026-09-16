@@ -1,0 +1,88 @@
+source ~/.zsh_prompt
+source ~/.aliases 
+ulimit -n 65536
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+HISTSIZE=100000
+SAVEHIST=200000
+HISTFILE=~/.zsh_history
+
+export NVM_DIR="$HOME/.nvm"
+[[ -s /opt/homebrew/opt/nvm/nvm.sh ]] && source /opt/homebrew/opt/nvm/nvm.sh
+
+unset BUN_INSTALL
+
+# pnpm
+export PNPM_HOME="/Users/brian/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end
+export PYENV_ROOT="$HOME/.pyenv"
+[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+eval "$(pyenv init - zsh)"
+export PATH="$HOME/.local/bin:$PATH"
+
+[[ -s "$HOME/.daytona.completion_script.zsh" ]] && source "$HOME/.daytona.completion_script.zsh"
+
+# bun completions
+[ -s "/Users/brian/.bun/_bun" ] && source "/Users/brian/.bun/_bun"
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+aws-login() {
+    local config="${AWS_CONFIG_FILE:-$HOME/.aws/config}"
+
+    if ! command -v aws >/dev/null 2>&1; then
+      echo "aws CLI not found"
+      return 1
+    fi
+
+    if [[ ! -f "$config" ]]; then
+      echo "AWS config not found: $config"
+      return 1
+    fi
+
+    local profiles
+    profiles=("${(@f)$(awk '
+      /^\[/ {
+        if (profile && is_sso) print profile
+        profile = ""
+        is_sso = 0
+
+        section = $0
+        gsub(/^\[/, "", section)
+        gsub(/\]$/, "", section)
+
+        if (section == "default") profile = "default"
+        else if (section ~ /^profile /) {
+          sub(/^profile /, "", section)
+          profile = section
+        }
+      }
+
+      /^[[:space:]]*(sso_session|sso_start_url)[[:space:]]*=/ {
+        is_sso = 1
+      }
+
+      END {
+        if (profile && is_sso) print profile
+      }
+    ' "$config")}")
+
+    if (( ${#profiles[@]} == 0 )); then
+      echo "No AWS SSO profiles found in $config"
+      return 0
+    fi
+
+    for profile in "${profiles[@]}"; do
+      echo "Logging into AWS SSO profile: $profile"
+      aws sso login --profile "$profile" || return $?
+    done
+  }
+
+# Force-sync current branch with origin
+alias force-pull='git fetch origin && git reset --hard origin/$(git branch --show-current)'

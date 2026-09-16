@@ -1,0 +1,16 @@
+# GIT FUNCTIONS
+git_branch() {
+    git branch 2>/dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
+}
+
+# TERMINAL PROMPT
+setopt prompt_subst  # Enable prompt substitution
+
+PROMPT="%F{yellow}%n%f "         # username
+PROMPT+="%F{magenta}%~%f"        # current directory
+PROMPT+="%F{green}$(git_branch)%f "  # current branch
+PROMPT+=">> "                   # end prompt
+
+# Enable colored output
+export CLICOLOR=1
+export LSCOLORS=ExFxBxDxCxegedabagacad
