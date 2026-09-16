@@ -5,7 +5,8 @@ Nothing has been installed or activated on the source Mac.
 
 Uses [nix-darwin](https://github.com/nix-darwin/nix-darwin) and
 [Home Manager](https://nix-community.github.io/home-manager/), with matching
-26.05 release branches. `flake.lock` pins their inputs. Homebrew remains
+26.05 release branches. The lock file still needs to be generated and
+committed after the first successful validation run. Homebrew remains
 responsible for existing Homebrew tools and casks.
 
 ## What lives where
@@ -26,12 +27,16 @@ would instead use standalone Home Manager, without nix-darwin activation.
 
 ## Validate without activation
 
-GitHub Actions resolves the inputs and evaluates the Darwin configuration
-on a disposable Linux runner. It does not install or build the Mac system.
+The prepared GitHub Actions workflow resolves the inputs and evaluates the Darwin configuration
+on a disposable Linux runner. It has not run yet and does not install or build
+the Mac system. Download its `flake-lock` artifact and commit `flake.lock`
+before activation. After that, the committed lock file pins the inputs.
 Once Nix is installed on a development machine, the equivalent commands are:
 
 ```sh
 cd ~/nix-config
+nix flake lock
+git add flake.lock
 nix flake check --all-systems --no-build --no-write-lock-file
 nix eval --raw .#darwinConfigurations.Gigabook.system.drvPath
 ```
