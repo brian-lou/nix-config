@@ -17,16 +17,7 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-      - name: Resolve inputs
-        run: |
-          nix flake lock
-          git add flake.lock
       - name: Check flake
-        run: nix flake check --all-systems --no-build --no-write-lock-file
-      - name: Evaluate Mac system
-        run: nix eval --raw --no-write-lock-file .#darwinConfigurations.Gigabook.system.drvPath
-      - name: Export lock file
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: flake-lock
-          path: flake.lock
+        run: nix flake check --all-systems --no-build --no-update-lock-file
+      - name: Evaluate every Mac system
+        run: "nix eval --json --no-update-lock-file .#darwinConfigurations --apply 'builtins.mapAttrs (_: host: host.system.drvPath)'"

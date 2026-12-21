@@ -7,3 +7,10 @@
 *.before-nix
 *.pem
 *.key
+.ssh/
+id_ed25519
+id_rsa
+keys.txt
+/secrets/*
+!/secrets/Gigabook.enc.yaml
+!/secrets/MacMini.enc.yaml

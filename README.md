@@ -1,92 +1,102 @@
-# nix-config
+# Brian’s Macs
 
-Brian Lou's Apple Silicon Mac configuration, prepared from Gigabook.
-Nothing has been installed or activated on the source Mac.
+One nix-darwin and Home Manager configuration for Apple Silicon Macs with
+the local account `brian`. Choose a [profile](hosts/default.nix) explicitly.
+The names select a configuration and leave macOS hostnames alone.
 
-Uses [nix-darwin](https://github.com/nix-darwin/nix-darwin) and
-[Home Manager](https://nix-community.github.io/home-manager/), with matching
-26.05 release branches. The lock file still needs to be generated and
-committed after the first successful validation run. Homebrew remains
-responsible for existing Homebrew tools and casks.
+| Profile | Apps | Git identity | SOPS |
+| --- | --- | --- | --- |
+| Gigabook | Desktop and CLI | Work identity and SSH signing | Ready, empty |
+| Burner | Desktop and CLI | Set per repository | Disabled |
+| MacMini | CLI | Work identity and SSH signing | Ready, empty |
 
-## What lives where
+All profiles include [developer tools](home/features/development.nix),
+[Zsh and aliases](home/features/zsh.nix), [Git](home/features/git.nix) and
+[Homebrew](modules/homebrew.nix). Desktop profiles add Chrome, Slack, VS Code,
+T3 Code Beta, Maccy and [Mac preferences](modules/macos.nix).
+Only Gigabook includes the AWS SSO helper. It keeps its [existing mise
+installation](docs/inventory.md). The other Macs get mise through Nix for
+project-specific tool versions.
 
-- `flake.nix`: inputs and the `Gigabook` machine configuration.
-- `hosts/gigabook.nix`: architecture, user, and imported modules.
-- `modules/homebrew.nix`: installed tools, taps, and casks.
-- `modules/macos.nix`: observed Dock and Finder settings.
-- `home/brian.nix`: user files, AWS CLI, and Bun.
-- `dotfiles/`: Zsh startup, prompt, aliases, and Git signing configuration.
-- [Inventory and exclusions](docs/inventory.md): captured software and what needs separate setup.
+## First build
 
-The initial draft covers shell/tools plus selected Mac settings and existing
-Homebrew casks. Additional manually installed GUI apps are inventoried but
-not automatically adopted. To omit the explicit macOS preferences, remove
-`../modules/macos.nix` from the host imports. A strictly user-only setup
-would instead use standalone Home Manager, without nix-darwin activation.
+Use a reviewed checkout at `~/nix-config`, [upstream Nix](https://github.com/nix-darwin/nix-darwin#prerequisites)
+and Homebrew at `/opt/homebrew`. On a new machine, use read-only access to this
+repo or transfer a reviewed snapshot. Keep credentials and browser profiles separate.
+The Mini profile does not start an agent, enable remote login or change sleep settings.
 
-## Validate without activation
+For [commit signing](home/features/git.nix), Gigabook uses `~/.ssh/id_ed25519.pub`
+and MacMini uses its own `~/.ssh/id_ed25519_macmini.pub`. Provision the Mini’s key
+on that machine. Make the matching key available through an SSH agent to the
+process that commits, including any unattended job. Register the public key
+as a GitHub signing key and add it to `~/.ssh/allowed_signers` for local
+verification. Signing does not grant push access.
 
-The prepared GitHub Actions workflow resolves the inputs and evaluates the Darwin configuration
-on a disposable Linux runner. It has not run yet and does not install or build
-the Mac system. Download its `flake-lock` artifact and commit `flake.lock`
-before activation. After that, the committed lock file pins the inputs.
-Once Nix is installed on a development machine, the equivalent commands are:
+Set `target` to the appropriate profile in a fresh terminal.
 
 ```sh
 cd ~/nix-config
-nix flake lock
-git add flake.lock
-nix flake check --all-systems --no-build --no-write-lock-file
-nix eval --raw .#darwinConfigurations.Gigabook.system.drvPath
+target=Burner  # Gigabook, Burner or MacMini
+./scripts/doctor "$target"
+nix --extra-experimental-features 'nix-command flakes' build --no-update-lock-file ".#darwinConfigurations.$target.system"
 ```
 
-An evaluation check does not prove that every package builds on macOS or
-that activation succeeds. Before activating, build on an Apple Silicon Mac:
+Review `result/activate` and back up the Mac. Home Manager backs up existing
+`.zshrc`, `.zprofile`, `.zshenv` and `.gitconfig` as `*.before-nix`.
+Homebrew Bundle can adopt existing apps and install missing ones.
+Automatic upgrades and cleanup are disabled. The desktop profiles may restart the Dock.
+
+## Check and activate
+
+Run the check first. Resolve any flagged files in `/etc` before switching.
 
 ```sh
-nix build .#darwinConfigurations.Gigabook.system
+sudo ./result/sw/bin/darwin-rebuild check --no-update-lock-file --flake ".#$target"
 ```
 
-## Install and activate later — manual steps
-
-These commands have **not** been run on this Mac.
-
-1. Review the configuration and inventory. Back up the machine and relevant
-   dotfiles. Home Manager backs up existing managed files with `.before-nix`;
-   an existing backup with that name must be resolved before activation.
-2. Install Nix using the [nix-darwin prerequisite instructions](https://github.com/nix-darwin/nix-darwin#prerequisites).
-   This configuration lets nix-darwin manage upstream Nix. If choosing an
-   installer that manages its own Nix daemon, follow its integration guidance
-   before activation (it may require `nix.enable = false`).
-3. Homebrew must exist at `/opt/homebrew`; this repo manages packages, not
-   the Homebrew installation itself. Restore credentials and signing keys
-   separately. Review nix-darwin's handling of existing `/etc` shell files.
-4. Run the evaluation and Mac build above. Inspect the generated system and
-   [nix-darwin options](https://nix-darwin.github.io/nix-darwin/manual/).
-5. Only when ready, activate the already-built system:
-
-   ```sh
-   sudo ./result/sw/bin/darwin-rebuild switch --flake ~/nix-config#Gigabook
-   ```
-
-Open a new terminal after activation. Future changes use:
+Only when ready, apply that profile.
 
 ```sh
-sudo darwin-rebuild switch --flake ~/nix-config#Gigabook
+sudo ./result/sw/bin/darwin-rebuild switch --no-update-lock-file --flake ".#$target"
 ```
 
-Homebrew automatic update, package upgrades, and cleanup are disabled during
-activation. Missing declared packages may still be installed. Nix rollbacks
-do not undo Homebrew changes, macOS preferences, or user/application data.
+Open a fresh terminal. The `rebuild` alias always uses the activated profile.
+Run `~/nix-config/scripts/doctor MacMini` with your profile to verify the setup.
+See [machine secrets](docs/secrets.md) before enabling credentials.
 
-## Updates and other machines
+## Tailscale
 
-Run `nix flake update`, review the lock diff, validate, and commit to update
-Nix inputs. Do not bump `system.stateVersion` or `home.stateVersion` just to
-update packages; these track compatibility behavior.
+Choose the same tailnet at sign-in on each Mac. No Nix rebuild is needed.
+Get approval before connecting either new Mac to a shared tailnet.
+Ask the tailnet admin to allow the burner to initiate connections only to
+Gigabook and MacMini on approved service ports. Allow replies, but block new
+connections to the burner from every peer. Have the admin test both directions
+and verify that other destinations are denied. [Grants are additive](https://tailscale.com/docs/features/access-control/grants/grants-explained),
+so broader rules covering the burner or its user must be narrowed first.
+Keep it disconnected if the admin cannot isolate it.
 
-For another Mac, add a host module and another `darwinConfigurations` entry.
-Share modules where settings match and use a separate home module if its
-username or home path differs. Linux requires a separate Home Manager or
-NixOS output; this initial configuration targets macOS only.
+- **Gigabook** keeps its existing standalone Tailscale app and sign-in.
+- **Burner** uses the standalone app. Open it, approve the macOS extension and
+  run `tailnet-check --policy-only` before signing in. If it passes and access
+  is approved, use the sign-in method the admin designated for the burner.
+- **MacMini** runs `tailscaled` at boot. After approval, run `sudo tailscale up`
+  once and follow the sign-in link. Avoid running the GUI client alongside it.
+
+Run `tailnet-check` on each Mac and compare the reported tailnet names.
+On the burner it also checks the [local policies](modules/tailscale.nix)
+that block incoming connections and ignore advertised subnet routes.
+These preferences can be changed locally. The check cannot verify the admin’s
+access rules. This setup leaves LAN traffic and macOS Remote Login unchanged.
+
+## Maintenance
+
+Use `nix flake update` for Nix inputs and review the lock diff. Keep state
+versions unchanged. Update the [AWS CLI](packages/awscli2.nix) version and
+SHA-256 together after checking Amazon’s signature with `pkgutil --check-signature`.
+
+With flakes enabled, verify all profiles without activating them.
+
+```sh
+nix flake check --all-systems --no-build --no-update-lock-file
+nix eval --json --no-update-lock-file .#darwinConfigurations --apply 'builtins.mapAttrs (_: host: host.system.drvPath)'
+```

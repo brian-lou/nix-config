@@ -1,4 +1,4 @@
-{ ... }:
+{ host, lib, ... }:
 {
   homebrew = {
     enable = true;
@@ -7,21 +7,22 @@
       upgrade = false;
       cleanup = "none";
     };
-    taps = [ "daytonaio/cli" "stripe/stripe-cli" ];
+    taps = [ "stripe/stripe-cli" ];
     brews = [
       "cloudflared"
       "colima"
-      "daytonaio/cli/daytona"
       "direnv"
       "docker"
       "docker-buildx"
       "docker-compose"
-      "gh"
+      "ffmpeg"
       "htop"
       "libb2"
       "libpq"
+      "mole"
       "nvm"
       "openssl@3"
+      "opentofu"
       "pscale"
       "pyenv"
       "ripgrep"
@@ -36,9 +37,14 @@
     casks = [
       "codex"
       "gcloud-cli"
-      "maccy"
       "ngrok"
       "session-manager-plugin"
+    ] ++ lib.optionals host.desktop [
+      "google-chrome"
+      "maccy"
+      "slack"
+      "t3-code"
+      "visual-studio-code"
     ];
   };
 }
