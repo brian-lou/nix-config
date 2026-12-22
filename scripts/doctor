@@ -27,6 +27,11 @@ for target_file in "$HOME"/.{zshrc,zprofile,zshenv,gitconfig}; do
 done
 
 if [[ ${1:-} == --preflight ]]; then
+  if [[ -d /Applications/Tailscale.app || -d $HOME/Applications/Tailscale.app ]] ||
+    systemextensionsctl list | grep -F 'io.tailscale.ipn.macsys.network-extension' >/dev/null; then
+    echo 'Tailscale app or network extension detected. See README.md to migrate locally before setup.' >&2
+    exit 1
+  fi
   exit 0
 fi
 
@@ -43,9 +48,13 @@ fi
 flags=(--extra-experimental-features 'nix-command flakes')
 system=".#darwinConfigurations.mac"
 nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
-nix "${flags[@]}" eval --impure --raw --no-update-lock-file "$system.system.drvPath"
+nix "${flags[@]}" eval --raw --no-update-lock-file "$system.system.drvPath"
 echo
 if [[ -d /run/current-system ]]; then
+  if ! /run/current-system/sw/bin/tailscale version --daemon >/dev/null; then
+    echo 'The Nix Tailscale daemon is unavailable. Check launchctl print system/com.tailscale.tailscaled.' >&2
+    exit 1
+  fi
   for tool in python3 mise docker; do
     command -v "$tool" || { echo "Missing $tool" >&2; exit 1; }
   done
@@ -61,5 +70,5 @@ else
   echo 'Homebrew will install or adopt these casks on the first switch:'
   bundle_args=(list --cask)
 fi
-nix "${flags[@]}" eval --impure --raw --no-update-lock-file "$system.config.homebrew.brewfile" |
+nix "${flags[@]}" eval --raw --no-update-lock-file "$system.config.homebrew.brewfile" |
   HOMEBREW_NO_AUTO_UPDATE=1 /opt/homebrew/bin/brew bundle "${bundle_args[@]}" --file=-

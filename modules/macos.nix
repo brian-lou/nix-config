@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ ... }:
 {
   system.defaults = {
     dock = {
@@ -16,7 +16,7 @@
         "/Applications/T3 Code (Beta).app"
         "/Applications/Spotify.app"
         "/System/Applications/System Settings.app"
-      ] ++ lib.optional (!config.services.tailscale.enable) "/Applications/Tailscale.app";
+      ];
     };
     finder.FXPreferredViewStyle = "clmv";
   };

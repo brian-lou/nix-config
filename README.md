@@ -3,6 +3,8 @@
 One nix-darwin and Home Manager configuration for Apple Silicon Macs.
 Use the local administrator account `brian` on macOS 15 or newer.
 Back up your settings before the first switch.
+If Tailscale.app is installed, [migrate it locally](#switching-from-the-app)
+before running setup.
 
 ## Install
 
@@ -44,31 +46,39 @@ does not enable Remote Login, start an agent or change sleep settings.
 
 ## Tailscale
 
-A fresh Mac gets the standalone app. Setup preserves an existing nix-darwin
-`tailscaled` service so an always-on Mac keeps its pre-login connection.
-Use the setup script for rebuilds. It checks for the existing launch daemon
-with `--impure`. A pure build only sees the default app configuration.
+Every Mac runs `tailscaled` as a launch daemon before login. There is no
+Dock or menu bar icon. Setup checks the daemon without enrolling the Mac.
 
-After approval, sign in from the app, or run `sudo tailscale up` on a Mac
-with the background service. Verify the connected network with `tailnet-check`.
+In a new terminal, run `tailscale status --peers=false`. If already
+connected, use `tailnet-check` to confirm the network. Otherwise, after
+approval, use **one** of these commands and open the login link.
 
-On a burner, **before signing in**, restrict the standalone app locally.
-Open it and approve the extension, then verify the policies.
+- On a trusted Mac, run `sudo tailscale up`.
+- On the burner, run `sudo tailscale up --shields-up --accept-routes=false`
+  for the first connection. Verify the local preferences with
+  `tailnet-check --policy-only`.
 
-```sh
-defaults write ~/Library/Preferences/io.tailscale.ipn.macsys.plist AllowIncomingConnections -string never
-defaults write ~/Library/Preferences/io.tailscale.ipn.macsys.plist UseTailscaleSubnets -string never
-tailnet-check --policy-only
-```
-
-These preferences apply only to the current Mac. Stay disconnected until
+Keep the burner disconnected until
 the tailnet admin confirms that the burner can initiate connections only to
 the approved two Macs and ports, and that no peer can initiate a connection
 to the burner. The local check cannot verify the tailnet policy.
+
+### Switching from the app
+
+Work at the Mac itself. Quitting the app disconnects Tailscale and can
+interrupt remote access. Setup stops if it detects the app or its extension.
+
+1. Quit Tailscale. [Remove the app in Finder](https://tailscale.com/docs/features/client/uninstall)
+   and approve removal of its network extension when prompted.
+2. Permanently delete Tailscale.app from the Trash and
+   [restart the Mac](https://tailscale.com/docs/concepts/macos-variants).
+3. Run setup, then sign in as above. The daemon may need fresh device approval.
+   If an old app wrapper still shadows the CLI, use
+   `/run/current-system/sw/bin/tailscale` directly.
 
 ## Review without activating
 
 ```sh
 nix flake check --no-build --no-update-lock-file
-nix build --impure --no-update-lock-file .#darwinConfigurations.mac.system
+nix build --no-update-lock-file .#darwinConfigurations.mac.system
 ```

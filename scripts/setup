@@ -33,10 +33,10 @@ if ! command -v nix >/dev/null; then
 fi
 
 flags=(--extra-experimental-features 'nix-command flakes')
-nix "${flags[@]}" flake check --all-systems --no-build --impure --no-update-lock-file
-nix "${flags[@]}" build --impure --no-update-lock-file --out-link "$tmp/system" .#darwinConfigurations.mac.system
+nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
+nix "${flags[@]}" build --no-update-lock-file --out-link "$tmp/system" .#darwinConfigurations.mac.system
 # nix-darwin restarts the Dock before its Homebrew activation step.
-nix "${flags[@]}" eval --impure --raw --no-update-lock-file .#darwinConfigurations.mac.config.homebrew.brewfile > "$tmp/Brewfile"
+nix "${flags[@]}" eval --raw --no-update-lock-file .#darwinConfigurations.mac.config.homebrew.brewfile > "$tmp/Brewfile"
 HOMEBREW_NO_AUTO_UPDATE=1 brew bundle install --no-upgrade --file="$tmp/Brewfile"
 
 # Preserve the previous Home Manager identity only on Macs that already used it.
@@ -54,9 +54,10 @@ if [[ ! -e $local_git && ! -L $local_git && -L $HOME/.gitconfig &&
   fi
 fi
 
-sudo "$tmp/system/sw/bin/darwin-rebuild" switch --impure --no-update-lock-file --flake '.#mac'
+sudo "$tmp/system/sw/bin/darwin-rebuild" switch --no-update-lock-file --flake '.#mac'
 
 /usr/bin/env -i HOME="$HOME" USER=brian LOGNAME=brian SHELL=/bin/zsh \
   PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM="${TERM:-xterm-256color}" TMPDIR="${TMPDIR:-/tmp}" \
   /bin/zsh -lic 'exec ~/nix-config/scripts/doctor'
 echo 'Setup complete. Open a new terminal.'
+echo 'Tailscale runs in the background. See README.md for sign-in and burner restrictions.'
