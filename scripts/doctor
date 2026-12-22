@@ -7,7 +7,7 @@ if [[ $(uname -sm) != 'Darwin arm64' || $(id -un) != brian ]]; then
   exit 1
 fi
 
-target=${1:-$(scutil --get LocalHostName)}
+target=${1-$(scutil --get LocalHostName)}
 case "$target" in
   Gigabook|Burner|MacMini) ;;
   *) echo 'Usage: ./scripts/doctor [Gigabook|Burner|MacMini]' >&2; exit 1 ;;
@@ -27,6 +27,10 @@ for target_file in "$HOME"/.{zshrc,zprofile,zshenv,gitconfig}; do
     echo "Home Manager will back up $target_file"
   fi
 done
+
+if [[ ${2:-} == --preflight ]]; then
+  exit 0
+fi
 
 if [[ ! -x /opt/homebrew/bin/brew ]]; then
   echo 'Install Homebrew at /opt/homebrew before switching.' >&2

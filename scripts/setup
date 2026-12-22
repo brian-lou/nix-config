@@ -1,0 +1,53 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ $# != 1 ]]; then
+  echo "Usage: bash $0 Burner|MacMini|Gigabook" >&2
+  exit 2
+fi
+target=$1
+cd "$(dirname "$0")/.."
+./scripts/doctor "$target" --preflight
+
+config="$HOME/nix-config"
+if [[ ! $PWD -ef $config ]]; then
+  if [[ -e $config || -L $config ]]; then
+    if ! diff -qr -x result -x .git "$PWD" "$config" >/dev/null; then
+      echo "Existing $config differs from this installer. Leaving it untouched." >&2
+      exit 1
+    fi
+  else
+    cp -R "$PWD" "$config"
+  fi
+  cd "$config"
+fi
+
+echo "Setting up $target from $config"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+if [[ ! -x /opt/homebrew/bin/brew ]]; then
+  curl -fsSL --proto '=https' https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$tmp/homebrew"
+  /bin/bash "$tmp/homebrew"
+fi
+if ! xcode-select -p >/dev/null 2>&1; then
+  xcode-select --install
+  echo 'Finish installing the Command Line Tools, then press Return.'
+  read -r
+  xcode-select -p >/dev/null
+fi
+
+export PATH="/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/opt/homebrew/bin:$PATH"
+if ! command -v nix >/dev/null; then
+  curl -fsSL --proto '=https' https://nixos.org/nix/install -o "$tmp/nix"
+  /bin/sh "$tmp/nix" --daemon --no-channel-add
+fi
+
+flags=(--extra-experimental-features 'nix-command flakes')
+nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
+nix "${flags[@]}" build --no-update-lock-file --out-link "$tmp/system" ".#darwinConfigurations.$target.system"
+sudo "$tmp/system/sw/bin/darwin-rebuild" switch --no-update-lock-file --flake ".#$target"
+
+/usr/bin/env -i HOME="$HOME" USER=brian LOGNAME=brian SHELL=/bin/zsh \
+  PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM="${TERM:-xterm-256color}" TMPDIR="${TMPDIR:-/tmp}" \
+  /bin/zsh -lic "exec ~/nix-config/scripts/doctor $target"
+echo "$target is ready. Open a new terminal. See $config/README.md for Tailscale and signing."

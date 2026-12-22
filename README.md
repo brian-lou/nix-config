@@ -18,7 +18,36 @@ Only Gigabook includes the AWS SSO helper. It keeps its [existing mise
 installation](docs/inventory.md). The other Macs get mise through Nix for
 project-specific tool versions.
 
-## First build
+## One-command setup
+
+On Gigabook, package the committed configuration from the private repo.
+
+```sh
+cd ~/nix-config
+./scripts/package-installer > ~/Downloads/setup-mac.sh
+```
+
+Transfer that file directly to Downloads on the new Apple Silicon Mac.
+Sign in as the local administrator `brian`, back up any existing settings,
+and run **one** of these commands in Terminal.
+
+```sh
+bash ~/Downloads/setup-mac.sh Burner
+bash ~/Downloads/setup-mac.sh MacMini
+```
+
+The installer copies the snapshot to `~/nix-config`, installs missing
+Homebrew, Command Line Tools and upstream Nix, then builds, activates and
+verifies the selected profile. Follow the password and macOS prompts.
+If interrupted, rerun the same command. A different existing configuration
+is left untouched. From a trusted checkout at `~/nix-config`, run
+`~/nix-config/scripts/setup MacMini` or substitute the appropriate profile.
+
+The snapshot has no Git remote. It includes the work email and all committed
+files, so keep it private. Tailscale enrollment, signing keys and
+[machine secrets](docs/secrets.md) are separate.
+
+## Manual setup
 
 Use a reviewed checkout at `~/nix-config`, [upstream Nix](https://github.com/nix-darwin/nix-darwin#prerequisites)
 and Homebrew at `/opt/homebrew`. On a new machine, use read-only access to this

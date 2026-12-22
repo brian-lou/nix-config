@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+cat <<'HEADER'
+#!/bin/bash
+set -euo pipefail
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+/usr/bin/base64 -d <<'ARCHIVE' | tar -xzf - -C "$snapshot"
+HEADER
+git archive --format=tar.gz HEAD | /usr/bin/base64 | fold -w 76
+cat <<'FOOTER'
+
+ARCHIVE
+/bin/bash "$snapshot/scripts/setup" "$@"
+FOOTER
