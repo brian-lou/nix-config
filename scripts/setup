@@ -70,6 +70,7 @@ fi
 if [[ ${1:-} == --restore-git ]]; then
   ./scripts/git-secrets restore
 fi
+./scripts/vscode-extensions
 echo 'Setup complete. Open a new terminal.'
 if [[ $target == macbook ]]; then
   open -g /Applications/Tailscale.app

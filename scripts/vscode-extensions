@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+code="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+if [[ ! -x $code ]]; then
+  echo 'Install Visual Studio Code in /Applications first.' >&2
+  exit 1
+fi
+
+# Use the local default profile, even from an integrated terminal.
+unset VSCODE_IPC_HOOK_CLI
+installed=$("$code" --list-extensions)
+args=()
+while IFS= read -r extension; do
+  if [[ -n $extension ]] && ! grep -Fxiq -- "$extension" <<< "$installed"; then
+    args+=(--install-extension "$extension")
+  fi
+done < dotfiles/vscode/extensions.txt
+
+if (( ${#args[@]} )); then
+  "$code" "${args[@]}"
+else
+  echo 'All configured VS Code extensions are installed.'
+fi

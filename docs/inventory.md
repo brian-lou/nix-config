@@ -29,7 +29,7 @@ CLI are also installed. The Dock uses 42-point icons and Finder uses column view
 - SSH keys and allowed signers, 1Password, cloud credentials and app sessions
 - Local databases, Docker and Colima volumes, repositories and shell history
 - Installed runtimes, global packages and locally generated completions
-- VS Code extensions, snippets and additional profiles
+- VS Code snippets, additional profiles and extensions outside the shared list
 - App settings, extensions and profiles for Slack, Chrome and T3 Code
 - Manually installed apps and their licenses, including Cursor, Docker Desktop
   and Adobe apps

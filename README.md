@@ -41,12 +41,17 @@ with this pinned release because it can activate the system.
 - [Nix developer tools](home/features/development.nix), Git, [Zsh and aliases](home/features/zsh.nix)
 - [Homebrew packages and apps](modules/homebrew.nix), [Dock and Finder](modules/macos.nix)
 - [Tailscale](modules/tailscale.nix) and the SOPS tools
-- [VS Code settings and keyboard shortcuts](dotfiles/vscode) for the default profile
+- [VS Code settings, keyboard shortcuts and extensions](dotfiles/vscode) for the default profile
 
 Home Manager backs up existing shell startup files, Git config and VS Code
 settings and shortcuts as `*.before-nix`. It links both VS Code files to
 `~/nix-config/dotfiles/vscode`, so edits in VS Code show up in `git diff`.
 Review them for private values before committing.
+
+Setup installs missing [VS Code extensions](dotfiles/vscode/extensions.txt)
+from the Marketplace. VS Code handles updates. Removing an ID from the list
+leaves installed copies in place. To install just the missing extensions,
+run `~/nix-config/scripts/vscode-extensions`.
 
 Setup preserves the previous Home Manager author and signing
 settings on the Mac that used them. New Macs start without a Git identity
