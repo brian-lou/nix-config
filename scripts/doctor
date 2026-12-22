@@ -27,11 +27,22 @@ for target_file in "$HOME"/.{zshrc,zprofile,zshenv,gitconfig}; do
 done
 
 if [[ ${1:-} == --preflight ]]; then
-  if [[ -d /Applications/Tailscale.app || -d $HOME/Applications/Tailscale.app ]] ||
-    systemextensionsctl list | grep -F 'io.tailscale.ipn.macsys.network-extension' >/dev/null; then
-    echo 'Tailscale app or network extension detected. See README.md to migrate locally before setup.' >&2
+  for app in /Applications/Tailscale.app "$HOME/Applications/Tailscale.app"; do
+    if [[ -d $app ]]; then
+      echo "Found $app. Follow 'Switching from the app' in README.md before setup." >&2
+      exit 1
+    fi
+  done
+  extensions=$(systemextensionsctl list)
+  while IFS= read -r extension; do
+    [[ $extension == *'io.tailscale.ipn.macsys.network-extension '* ]] || continue
+    case "$extension" in
+      *'[terminated '*|*'[activated disabled]') continue ;;
+    esac
+    echo "Tailscale network extension still registered: $extension" >&2
+    echo 'Check System Settings → General → Login Items & Extensions → Network Extensions. Turn off Tailscale before setup.' >&2
     exit 1
-  fi
+  done <<< "$extensions"
   exit 0
 fi
 

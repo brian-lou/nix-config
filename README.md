@@ -65,7 +65,7 @@ direct connections between these Macs.
 ### Switching from the app
 
 Work at the Mac itself. Quitting the app disconnects Tailscale and can
-interrupt remote access. Setup stops if it detects the app or its extension.
+interrupt remote access. Setup checks for the app and its network extension.
 
 1. Quit Tailscale. [Remove the app in Finder](https://tailscale.com/docs/features/client/uninstall)
    and approve removal of its network extension when prompted.
@@ -74,6 +74,12 @@ interrupt remote access. Setup stops if it detects the app or its extension.
 3. Run setup, then sign in as above. The daemon may need fresh device approval.
    If an old app wrapper still shadows the CLI, use
    `/run/current-system/sw/bin/tailscale` directly.
+
+If setup still stops after restarting, run `./scripts/doctor --preflight`.
+It reports the remaining app path or extension state. If the extension is
+still enabled, turn off Tailscale under **System Settings → General →
+Login Items & Extensions → Network Extensions**. Setup ignores terminated
+and disabled extension records.
 
 ## Review without activating
 
