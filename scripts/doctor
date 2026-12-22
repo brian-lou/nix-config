@@ -16,7 +16,8 @@ for file in dotfiles/zsh_prompt dotfiles/aws-login.zsh; do
   /bin/zsh -n "$file"
 done
 
-for target_file in "$HOME"/.{zshrc,zprofile,zshenv,gitconfig}; do
+for target_file in "$HOME"/.{zshrc,zprofile,zshenv,gitconfig} \
+  "$HOME/Library/Application Support/Code/User"/{settings,keybindings}.json; do
   if [[ -e $target_file && ! -L $target_file ]]; then
     if [[ -e $target_file.before-nix || -L $target_file.before-nix ]]; then
       echo "Existing backup blocks activation: $target_file.before-nix" >&2
