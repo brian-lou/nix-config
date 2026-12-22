@@ -17,6 +17,11 @@ If 1Password is already configured before setup, use
 `./scripts/setup --restore-git` instead. Approve the 1Password prompt locally.
 Gigabook already has the original key and needs no restore.
 
+If the CLI offers to add an account manually, decline. Check that the
+personal account is signed in to the desktop app and CLI integration is
+enabled. Run `op account list` locally in Terminal as `brian` without
+`sudo`. Once `my.1password.com` appears, retry just the restore command.
+
 The [script](../scripts/git-secrets) passes the **Master decryption key**
 document from the **Personal** vault on `my.1password.com` directly to SOPS.
 It restores the Git author and enables SSH commit signing in
