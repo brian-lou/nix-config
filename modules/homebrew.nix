@@ -35,6 +35,7 @@
       "zlib"
     ];
     casks = [
+      "1password-cli"
       "codex"
       "gcloud-cli"
       "ngrok"

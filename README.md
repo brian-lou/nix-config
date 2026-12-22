@@ -20,6 +20,10 @@ upstream Nix, builds the locked configuration, installs missing apps,
 activates it and checks a fresh login shell. Follow the administrator and
 macOS prompts. The Dock restarts. Open a new terminal when setup finishes.
 
+On trusted Macs, [restore Git signing from 1Password](docs/secrets.md)
+with `~/nix-config/scripts/git-secrets restore`. If 1Password CLI integration
+is already enabled, you can pass `--restore-git` to setup. Skip both on the burner.
+
 If an earlier installer copied a snapshot into `~/nix-config`, move that
 folder aside before cloning. Keep a backup of local edits. If the folder is
 already a Git clone, update it in place.
@@ -40,8 +44,8 @@ with this pinned release because it can activate the system.
 
 Home Manager backs up existing shell startup files and Git config as
 `*.before-nix`. Setup preserves the previous Home Manager author and signing
-settings on the Mac that used them. New Macs start without a Git identity.
-[Signing, logins and secrets](docs/secrets.md) stay local. The configuration
+settings on the Mac that used them. New Macs start without a Git identity
+unless you opt into recovery. Other logins remain local. The configuration
 does not enable Remote Login, start an agent or change sleep settings.
 
 ## Tailscale

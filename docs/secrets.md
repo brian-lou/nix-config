@@ -1,49 +1,55 @@
-# Credentials stay on each Mac
+# Git recovery on trusted Macs
 
-This repository is public. Keep private keys, credentials, login sessions and
-encrypted secret files outside the checkout. Nix installs age and SOPS.
-It does not provision credentials, sign into 1Password or enroll the Mac in
-a tailnet. Removing a credential from a configuration does not revoke it.
+Plain `./scripts/setup` installs the tools and leaves 1Password alone.
+Use that on the burner. Keep the personal vault off that Mac.
 
-## Git
+## Restore once on a trusted Mac
 
-A fresh setup has no default author or signing key. In a project, use
-`git config --local user.name` and `git config --local user.email` with
-your chosen values. To set defaults across projects on this Mac instead,
-create `~/.config/git/local`, which the managed Git config includes.
+Sign into your personal 1Password account. In **Settings → Developer**, enable
+[Integrate with 1Password CLI](https://developer.1password.com/docs/cli/app-integration/).
+After setup, open a new terminal and run
 
 ```sh
-mkdir -p ~/.config/git
-git config --file ~/.config/git/local user.name "Your Name"
-git config --file ~/.config/git/local user.email "you@example.com"
+cd ~/nix-config && ./scripts/git-secrets restore
 ```
 
-Use a separate signing key on each trusted Mac. If you already have one,
-point Git at its public key and keep the matching key available to your SSH
-agent. For a new key, choose an unused filename and run the following on
-that Mac.
+If 1Password is already configured before setup, use
+`./scripts/setup --restore-git` instead. Approve the 1Password prompt locally.
+Gigabook already has the original key and needs no restore.
+
+The [script](../scripts/git-secrets) reads the **Nix recovery** document from
+**Personal** on `my.1password.com` directly into SOPS. It restores the Git
+author and enables SSH commit signing in `~/.config/git/local`. It installs
+`~/.ssh/git_signing` with mode 0600, its public key and `~/.ssh/allowed_signers`.
+If a matching Git config was migrated from an older setup, the key goes
+to its existing path under `~/.ssh` instead. The script refuses to overwrite
+different files. Review conflicts before retrying.
+
+The restored private key has no passphrase. Anyone who can read it can sign
+as you and use any SSH access granted to that key. GitHub CLI, AWS,
+Tailscale and app sessions require separate sign-in.
+
+## Update the bundle
+
+On the trusted source Mac, run
 
 ```sh
-mkdir -p ~/.ssh
-ssh-keygen -t ed25519 -f ~/.ssh/git_signing
-ssh-add ~/.ssh/git_signing
-git config --file ~/.config/git/local user.signingkey "$HOME/.ssh/git_signing.pub"
-git config --file ~/.config/git/local commit.gpgsign true
+./scripts/git-secrets save
+./scripts/git-secrets check
+git add secrets/git.enc.json
 ```
 
-Register only the public key as a signing key with GitHub. Local verification
-uses `~/.ssh/allowed_signers`. Signing and push access are independent.
-An unattended job needs its own approved credentials and access to the
-signing agent if it signs commits.
+Review and commit only the encrypted bundle. The save command encrypts the
+global Git name, email and local SSH signing key, then tests recovery before
+replacing the bundle. The check command inspects the ciphertext without
+accessing 1Password.
 
-## Optional machine secrets
+SOPS encrypts each value with AES-256-GCM. The data key has one
+[hybrid ML-KEM-768 + X25519 recipient](https://github.com/FiloSottile/age/blob/main/doc/age-keygen.1.ronn).
+The Git signature algorithm remains Ed25519. Anyone with the recovery
+document can decrypt the public bundle. Keep the document out of the
+checkout and the Nix store.
 
-The SOPS module expects a locally provisioned, root-owned age identity at
-`/var/db/sops-nix/age.key` with mode `0600`. No keys or secret entries are
-configured by default. Leave it empty on untrusted machines.
-
-Keep a separate recovery identity in 1Password on trusted devices only.
-For each machine that needs credentials, encrypt a separate file for its
-public age recipient and the recovery recipient. Store it privately and
-read secrets at runtime. A recipient can decrypt every value in its file.
-Use a dedicated service account for jobs that require isolation.
+If the recovery document or a trusted Mac is compromised, revoke the shared
+SSH key everywhere it is authorized and replace it. Changing the recovery
+key alone leaves previous bundles in Git history decryptable with the old key.

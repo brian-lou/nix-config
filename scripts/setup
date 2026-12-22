@@ -6,8 +6,8 @@ if [[ ! $PWD -ef $HOME/nix-config ]]; then
   echo "Clone the repository at $HOME/nix-config so rebuild uses this checkout." >&2
   exit 1
 fi
-if [[ $# != 0 ]]; then
-  echo 'Usage: ./scripts/setup' >&2
+if [[ $# -gt 1 || ( $# == 1 && $1 != --restore-git ) ]]; then
+  echo 'Usage: ./scripts/setup [--restore-git]' >&2
   exit 2
 fi
 ./scripts/doctor --preflight
@@ -59,5 +59,8 @@ sudo "$tmp/system/sw/bin/darwin-rebuild" switch --no-update-lock-file --flake '.
 /usr/bin/env -i HOME="$HOME" USER=brian LOGNAME=brian SHELL=/bin/zsh \
   PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM="${TERM:-xterm-256color}" TMPDIR="${TMPDIR:-/tmp}" \
   /bin/zsh -lic 'exec ~/nix-config/scripts/doctor'
+if [[ ${1:-} == --restore-git ]]; then
+  ./scripts/git-secrets restore
+fi
 echo 'Setup complete. Open a new terminal.'
 echo 'Tailscale runs in the background. See README.md for sign-in and burner restrictions.'
