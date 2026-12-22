@@ -29,7 +29,7 @@ done
 
 target=$(./scripts/mac-target)
 if [[ ${1:-} == --preflight ]]; then
-  if [[ $target == macbook ]]; then
+  if [[ $target == macbook* ]]; then
     if [[ -e /run/current-system/Library/LaunchDaemons/com.tailscale.tailscaled.plist ]]; then
       echo "Switching to Tailscale.app will disconnect the old Tailscale daemon. Run setup locally."
       if [[ -n ${SSH_CONNECTION:-} ]]; then
@@ -73,7 +73,7 @@ nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
 nix "${flags[@]}" eval --raw --no-update-lock-file "$system.system.drvPath"
 echo
 if [[ -d /run/current-system ]]; then
-  if [[ $target == macbook ]]; then
+  if [[ $target == macbook* ]]; then
     if [[ ! -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]]; then
       echo 'Missing Tailscale.app. Run brew reinstall --cask tailscale-app.' >&2
       exit 1

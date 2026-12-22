@@ -32,7 +32,11 @@
         ];
       };
     in {
-      darwinConfigurations.mac = mkMac false;
-      darwinConfigurations.macbook = mkMac true;
+      darwinConfigurations = rec {
+        mac = mkMac false;
+        macbook = mkMac true;
+        mac-ssh = mac.extendModules { modules = [ ./modules/tailnet-ssh.nix ]; };
+        macbook-ssh = macbook.extendModules { modules = [ ./modules/tailnet-ssh.nix ]; };
+      };
     };
 }

@@ -56,7 +56,7 @@ run `~/nix-config/scripts/vscode-extensions`.
 Setup preserves the previous Home Manager author and signing
 settings on the Mac that used them. New Macs start without a Git identity
 unless you opt into recovery. Other logins remain local. The configuration
-does not enable Remote Login, start an agent or change sleep settings.
+leaves Remote Login alone by default and does not change sleep settings.
 
 ## Tailscale
 
@@ -77,6 +77,28 @@ connection and none routes internet traffic for the others.
 Sign into the same tailnet. Run `tailnet-check` to confirm the connection.
 If you previously enabled Shields Up, `sudo tailscale set --shields-up=false`
 allows incoming connections permitted by the tailnet policy.
+
+### Key-only SSH over the tailnet
+
+On the client, run `ssh-keygen -t ed25519 -f ~/.ssh/id_tailnet` and set a
+passphrase. Copy only the public file to each trusted host. On the host run
+
+```sh
+mkdir -p ~/.ssh
+install -m 600 /path/to/id_tailnet.pub ~/.ssh/authorized_keys_tailnet
+~/nix-config/scripts/setup
+tailscale serve status --json | jq '.Foreground[]?.TCP["22"]'
+```
+
+The nonempty key file selects the [SSH profile](modules/tailnet-ssh.nix).
+It disables macOS Remote Login and forwards tailnet TCP 22 to OpenSSH on
+`127.0.0.1:2222`. Leave native Tailscale SSH off. Allow TCP 22 from the
+client in your tailnet policy. MacBooks need a logged-in Tailscale app.
+
+Connect with `ssh -i ~/.ssh/id_tailnet brian@<MagicDNS-name>`. Check the
+host fingerprint against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`
+on the host. To revoke access, remove the key from the dedicated file.
+When the file is empty or absent, the next rebuild removes both services.
 
 ### Switching a desktop from the app to the daemon
 

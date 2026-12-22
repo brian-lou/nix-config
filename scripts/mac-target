@@ -3,7 +3,14 @@ set -euo pipefail
 
 model=$(LC_ALL=C system_profiler SPHardwareDataType -json | plutil -extract SPHardwareDataType.0.machine_name raw -)
 case "$model" in
-  MacBook*) echo macbook ;;
-  "Mac mini"|"Mac Studio"|"Mac Pro"|iMac*) echo mac ;;
+  MacBook*) target=macbook ;;
+  "Mac mini"|"Mac Studio"|"Mac Pro"|iMac*) target=mac ;;
   *) echo "Unknown Mac model: $model" >&2; exit 1 ;;
 esac
+
+keys="$HOME/.ssh/authorized_keys_tailnet"
+if [[ -s $keys ]]; then
+  /usr/bin/ssh-keygen -lf "$keys" >/dev/null
+  target="$target-ssh"
+fi
+echo "$target"

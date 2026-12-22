@@ -58,7 +58,7 @@ fi
 sudo "$tmp/system/sw/bin/darwin-rebuild" switch --no-update-lock-file --flake ".#$target"
 
 # Finder removal can leave Homebrew's cask receipt behind on an upgraded MacBook.
-if [[ $target == macbook && ! -d /Applications/Tailscale.app ]] &&
+if [[ $target == macbook* && ! -d /Applications/Tailscale.app ]] &&
   ! launchctl print system/com.tailscale.tailscaled >/dev/null 2>&1 &&
   brew list --cask --versions tailscale-app >/dev/null 2>&1; then
   HOMEBREW_NO_AUTO_UPDATE=1 brew reinstall --cask tailscale-app
@@ -72,7 +72,7 @@ if [[ ${1:-} == --restore-git ]]; then
 fi
 ./scripts/vscode-extensions
 echo 'Setup complete. Open a new terminal.'
-if [[ $target == macbook ]]; then
+if [[ $target == macbook* ]]; then
   open -g /Applications/Tailscale.app
   echo 'Use the Tailscale menu bar icon to finish setup or sign in if needed.'
 else
