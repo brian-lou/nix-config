@@ -3,8 +3,8 @@
 One nix-darwin and Home Manager configuration for Apple Silicon Macs.
 Use the local administrator account `brian` on macOS 15 or newer.
 Back up your settings before the first switch.
-If Tailscale.app is installed, [migrate it locally](#switching-from-the-app)
-before running setup.
+Setup selects the Tailscale client from the Mac model. Work locally when
+[switching clients](#tailscale) because the connection can drop.
 
 ## Install
 
@@ -50,19 +50,25 @@ does not enable Remote Login, start an agent or change sleep settings.
 
 ## Tailscale
 
-Every Mac runs `tailscaled` as a launch daemon before login. There is no
-Dock or menu bar icon. Setup checks the daemon without enrolling the Mac.
+The same setup command detects the model with [mac-target](scripts/mac-target).
+Both clients support direct connections to your other Macs. Setup leaves
+exit-node settings alone. By default, every Mac uses its own internet
+connection and none routes internet traffic for the others.
 
-Use the same steps on every Mac. In a new terminal, run
-`tailscale status --peers=false`. If signed out, run `sudo tailscale up`
-and sign in to the same tailnet. Run `tailnet-check` to confirm the network.
+- **MacBooks** use the standalone Tailscale app. Setup keeps the existing
+  app or installs it, enables launch at login, and opens it. Approve any
+  network extension prompts and sign in from the menu bar. Switching from
+  the previous Nix daemon can disconnect Tailscale and require a new login.
+- **Mac mini and other desktops** run `tailscaled` as a system service. After
+  setup, open a new terminal and run `tailscale status --peers=false`.
+  If signed out, run `sudo tailscale up`. FileVault can require unlocking
+  the disk before macOS starts the service.
 
-If you previously enabled Shields Up, run `sudo tailscale set --shields-up=false`
-once on that Mac. This allows incoming connections from any peer permitted
-by the tailnet policy. Access to advertised subnet routes is independent of
-direct connections between these Macs.
+Sign into the same tailnet. Run `tailnet-check` to confirm the connection.
+If you previously enabled Shields Up, `sudo tailscale set --shields-up=false`
+allows incoming connections permitted by the tailnet policy.
 
-### Switching from the app
+### Switching a desktop from the app to the daemon
 
 Work at the Mac itself. Quitting the app disconnects Tailscale and can
 interrupt remote access. Setup checks for the app and its network extension.
@@ -85,5 +91,5 @@ and disabled extension records.
 
 ```sh
 nix flake check --no-build --no-update-lock-file
-nix build --no-update-lock-file .#darwinConfigurations.mac.system
+nix build --no-update-lock-file ".#darwinConfigurations.$(./scripts/mac-target).system"
 ```

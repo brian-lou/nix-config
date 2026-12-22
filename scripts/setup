@@ -12,7 +12,8 @@ if [[ $# -gt 1 || ( $# == 1 && $1 != --restore-git ) ]]; then
 fi
 ./scripts/doctor --preflight
 
-echo "Setting up this Mac from $PWD"
+target=$(./scripts/mac-target)
+echo "Setting up $target from $PWD"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if [[ ! -x /opt/homebrew/bin/brew ]]; then
@@ -34,9 +35,9 @@ fi
 
 flags=(--extra-experimental-features 'nix-command flakes')
 nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
-nix "${flags[@]}" build --no-update-lock-file --out-link "$tmp/system" .#darwinConfigurations.mac.system
+nix "${flags[@]}" build --no-update-lock-file --out-link "$tmp/system" ".#darwinConfigurations.$target.system"
 # nix-darwin restarts the Dock before its Homebrew activation step.
-nix "${flags[@]}" eval --raw --no-update-lock-file .#darwinConfigurations.mac.config.homebrew.brewfile > "$tmp/Brewfile"
+nix "${flags[@]}" eval --raw --no-update-lock-file ".#darwinConfigurations.$target.config.homebrew.brewfile" > "$tmp/Brewfile"
 HOMEBREW_NO_AUTO_UPDATE=1 brew bundle install --no-upgrade --file="$tmp/Brewfile"
 
 # Preserve the previous Home Manager identity only on Macs that already used it.
@@ -54,7 +55,14 @@ if [[ ! -e $local_git && ! -L $local_git && -L $HOME/.gitconfig &&
   fi
 fi
 
-sudo "$tmp/system/sw/bin/darwin-rebuild" switch --no-update-lock-file --flake '.#mac'
+sudo "$tmp/system/sw/bin/darwin-rebuild" switch --no-update-lock-file --flake ".#$target"
+
+# Finder removal can leave Homebrew's cask receipt behind on an upgraded MacBook.
+if [[ $target == macbook && ! -d /Applications/Tailscale.app ]] &&
+  ! launchctl print system/com.tailscale.tailscaled >/dev/null 2>&1 &&
+  brew list --cask --versions tailscale-app >/dev/null 2>&1; then
+  HOMEBREW_NO_AUTO_UPDATE=1 brew reinstall --cask tailscale-app
+fi
 
 /usr/bin/env -i HOME="$HOME" USER=brian LOGNAME=brian SHELL=/bin/zsh \
   PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM="${TERM:-xterm-256color}" TMPDIR="${TMPDIR:-/tmp}" \
@@ -63,4 +71,9 @@ if [[ ${1:-} == --restore-git ]]; then
   ./scripts/git-secrets restore
 fi
 echo 'Setup complete. Open a new terminal.'
-echo 'Tailscale runs in the background. See README.md for sign-in instructions.'
+if [[ $target == macbook ]]; then
+  open -g /Applications/Tailscale.app
+  echo 'Use the Tailscale menu bar icon to finish setup or sign in if needed.'
+else
+  echo 'Tailscale runs in the background. Run sudo tailscale up if signed out.'
+fi

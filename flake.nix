@@ -11,23 +11,28 @@
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = { nix-darwin, home-manager, sops-nix, ... }: {
-    darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
-      modules = [
-        ./modules/mac.nix
-        ./modules/macos.nix
-        ./modules/homebrew.nix
-        ./modules/tailscale.nix
-        sops-nix.darwinModules.sops
-        ./modules/secrets.nix
-        home-manager.darwinModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.backupFileExtension = "before-nix";
-          home-manager.users.brian = import ./home/brian.nix;
-        }
-      ];
+  outputs = { nix-darwin, home-manager, sops-nix, ... }:
+    let
+      mkMac = useTailscaleApp: nix-darwin.lib.darwinSystem {
+        specialArgs = { inherit useTailscaleApp; };
+        modules = [
+          ./modules/mac.nix
+          ./modules/macos.nix
+          ./modules/homebrew.nix
+          ./modules/tailscale.nix
+          sops-nix.darwinModules.sops
+          ./modules/secrets.nix
+          home-manager.darwinModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.backupFileExtension = "before-nix";
+            home-manager.users.brian = import ./home/brian.nix;
+          }
+        ];
+      };
+    in {
+      darwinConfigurations.mac = mkMac false;
+      darwinConfigurations.macbook = mkMac true;
     };
-  };
 }

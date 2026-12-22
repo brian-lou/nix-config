@@ -26,10 +26,20 @@ for target_file in "$HOME"/.{zshrc,zprofile,zshenv,gitconfig}; do
   fi
 done
 
+target=$(./scripts/mac-target)
 if [[ ${1:-} == --preflight ]]; then
+  if [[ $target == macbook ]]; then
+    if [[ -e /run/current-system/Library/LaunchDaemons/com.tailscale.tailscaled.plist ]]; then
+      echo "Switching to Tailscale.app will disconnect the old Tailscale daemon. Run setup locally."
+      if [[ -n ${SSH_CONNECTION:-} ]]; then
+        exit 1
+      fi
+    fi
+    exit 0
+  fi
   for app in /Applications/Tailscale.app "$HOME/Applications/Tailscale.app"; do
     if [[ -d $app ]]; then
-      echo "Found $app. Follow 'Switching from the app' in README.md before setup." >&2
+      echo "Found $app. Follow 'Switching a desktop from the app to the daemon' in README.md before setup." >&2
       exit 1
     fi
   done
@@ -57,12 +67,21 @@ if ! command -v nix >/dev/null; then
 fi
 
 flags=(--extra-experimental-features 'nix-command flakes')
-system=".#darwinConfigurations.mac"
+system=".#darwinConfigurations.$target"
 nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
 nix "${flags[@]}" eval --raw --no-update-lock-file "$system.system.drvPath"
 echo
 if [[ -d /run/current-system ]]; then
-  if ! /run/current-system/sw/bin/tailscale version --daemon >/dev/null; then
+  if [[ $target == macbook ]]; then
+    if [[ ! -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]]; then
+      echo 'Missing Tailscale.app. Run brew reinstall --cask tailscale-app.' >&2
+      exit 1
+    fi
+    if launchctl print system/com.tailscale.tailscaled >/dev/null 2>&1; then
+      echo 'The old Tailscale daemon is still running. Check it before opening the app.' >&2
+      exit 1
+    fi
+  elif ! /run/current-system/sw/bin/tailscale version --daemon >/dev/null; then
     echo 'The Nix Tailscale daemon is unavailable. Check launchctl print system/com.tailscale.tailscaled.' >&2
     exit 1
   fi

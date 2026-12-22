@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+
+model=$(LC_ALL=C system_profiler SPHardwareDataType -json | plutil -extract SPHardwareDataType.0.machine_name raw -)
+case "$model" in
+  MacBook*) echo macbook ;;
+  "Mac mini"|"Mac Studio"|"Mac Pro"|iMac*) echo mac ;;
+  *) echo "Unknown Mac model: $model" >&2; exit 1 ;;
+esac
