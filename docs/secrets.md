@@ -17,9 +17,10 @@ If 1Password is already configured before setup, use
 `./scripts/setup --restore-git` instead. Approve the 1Password prompt locally.
 Gigabook already has the original key and needs no restore.
 
-The [script](../scripts/git-secrets) reads the **Nix recovery** document from
-**Personal** on `my.1password.com` directly into SOPS. It restores the Git
-author and enables SSH commit signing in `~/.config/git/local`. It installs
+The [script](../scripts/git-secrets) passes the **Master decryption key**
+document from the **Personal** vault on `my.1password.com` directly to SOPS.
+It restores the Git author and enables SSH commit signing in
+`~/.config/git/local`. It installs
 `~/.ssh/git_signing` with mode 0600, its public key and `~/.ssh/allowed_signers`.
 If a matching Git config was migrated from an older setup, the key goes
 to its existing path under `~/.ssh` instead. The script refuses to overwrite
@@ -40,16 +41,16 @@ git add secrets/git.enc.json
 ```
 
 Review and commit only the encrypted bundle. The save command encrypts the
-global Git name, email and local SSH signing key, then tests recovery before
+global Git name, email and local SSH signing key, then tests decryption before
 replacing the bundle. The check command inspects the ciphertext without
 accessing 1Password.
 
 SOPS encrypts each value with AES-256-GCM. The data key has one
 [hybrid ML-KEM-768 + X25519 recipient](https://github.com/FiloSottile/age/blob/main/doc/age-keygen.1.ronn).
-The Git signature algorithm remains Ed25519. Anyone with the recovery
-document can decrypt the public bundle. Keep the document out of the
+The Git signature algorithm remains Ed25519. Anyone with the master
+decryption key can decrypt the public bundle. Keep the document out of the
 checkout and the Nix store.
 
-If the recovery document or a trusted Mac is compromised, revoke the shared
-SSH key everywhere it is authorized and replace it. Changing the recovery
-key alone leaves previous bundles in Git history decryptable with the old key.
+If the master decryption key or a trusted Mac is compromised, revoke the
+shared SSH key everywhere it is authorized and replace it. The old master
+decryption key can still decrypt previous bundles in Git history.
