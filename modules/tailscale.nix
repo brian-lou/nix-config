@@ -1,24 +1,15 @@
-{ config, host, lib, pkgs, target, ... }:
+{ config, lib, pkgs, ... }:
 let
-  burner = target == "Burner";
-  home = config.users.users.${config.system.primaryUser}.home;
-  cli = if host.desktop then "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
-        else "${config.services.tailscale.package}/bin/tailscale";
+  daemon = config.services.tailscale.enable;
+  cli = if daemon then "${config.services.tailscale.package}/bin/tailscale"
+        else "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 in
 {
-  # The standalone app uses a pkg installer, so skip it when already present.
-  homebrew.extraConfig = lib.optionalString host.desktop ''
+  # Preserve a running daemon across upgrades without installing a second client.
+  services.tailscale.enable = builtins.pathExists "/Library/LaunchDaemons/com.tailscale.tailscaled.plist";
+  homebrew.extraConfig = lib.optionalString (!daemon) ''
     cask "tailscale-app" unless File.directory?("/Applications/Tailscale.app")
   '';
-
-  services.tailscale.enable = !host.desktop;
-
-  system.defaults.CustomUserPreferences = lib.mkIf burner {
-    "${home}/Library/Preferences/io.tailscale.ipn.macsys.plist" = {
-      AllowIncomingConnections = "never";
-      UseTailscaleSubnets = "never";
-    };
-  };
 
   environment.systemPackages = [
     (pkgs.writeShellApplication {
@@ -26,20 +17,18 @@ in
       runtimeInputs = [ pkgs.jq ];
       text = ''
         export TAILSCALE_BE_CLI=1
-        ${lib.optionalString burner ''
+        if [[ "''${1:-}" == --policy-only ]]; then
           policy=$("${cli}" syspolicy list --json)
           if ! jq -e '
             .Settings.AllowIncomingConnections.Value == "never" and
             .Settings.UseTailscaleSubnets.Value == "never"
           ' <<< "$policy" >/dev/null; then
-            echo "Burner restrictions missing. Stay disconnected and check Tailscale system policies." >&2
+            echo "Incoming connections and subnet routes must both be disabled." >&2
             exit 1
           fi
-          echo "Burner blocks incoming Tailscale connections and subnet routes."
-          if [[ "''${1:-}" == --policy-only ]]; then
-            exit 0
-          fi
-        ''}
+          echo "Incoming Tailscale connections and subnet routes are disabled."
+          exit 0
+        fi
         status=$("${cli}" status --json --peers=false)
         if ! tailnet=$(jq -er '
           select(.BackendState == "Running" and .Self.Online) | .CurrentTailnet.Name
@@ -47,7 +36,7 @@ in
           echo "No active Tailscale connection." >&2
           exit 1
         fi
-        echo "${target} is online on $tailnet."
+        echo "Online on $tailnet."
       '';
     })
   ];

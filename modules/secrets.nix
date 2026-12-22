@@ -1,4 +1,4 @@
-{ host, target, lib, pkgs, ... }:
+{ pkgs, ... }:
 {
   environment.systemPackages = [ pkgs.age pkgs.sops ];
 
@@ -7,11 +7,5 @@
     age.generateKey = false;
     age.sshKeyPaths = [ ];
     gnupg.sshKeyPaths = [ ];
-
-    secrets = lib.genAttrs host.secrets (name: {
-      sopsFile = ../secrets + "/${target}.enc.yaml";
-      owner = "brian";
-      mode = "0400";
-    });
   };
 }

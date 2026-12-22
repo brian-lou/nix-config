@@ -1,4 +1,4 @@
-{ host, lib, ... }:
+{ ... }:
 {
   homebrew = {
     enable = true;
@@ -39,15 +39,17 @@
       "gcloud-cli"
       "ngrok"
       "session-manager-plugin"
-    ] ++ lib.optionals host.desktop [
       "maccy"
       "t3-code"
     ];
     # macOS can block Homebrew from adopting manually installed app bundles.
-    extraConfig = lib.optionalString host.desktop ''
+    extraConfig = ''
       cask "google-chrome" unless File.directory?("/Applications/Google Chrome.app")
       cask "slack" unless File.directory?("/Applications/Slack.app")
       cask "visual-studio-code" unless File.directory?("/Applications/Visual Studio Code.app")
+      cask "1password" unless File.directory?("/Applications/1Password.app")
+      cask "discord" unless File.directory?("/Applications/Discord.app")
+      cask "spotify" unless File.directory?("/Applications/Spotify.app")
     '';
   };
 }

@@ -1,5 +1,5 @@
 {
-  description = "Brian's Apple Silicon Macs";
+  description = "Brian's Apple Silicon Mac setup";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
@@ -11,33 +11,23 @@
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = { nixpkgs, nix-darwin, home-manager, sops-nix, ... }:
-    let
-      inherit (nixpkgs) lib;
-      mkMac = target: host: nix-darwin.lib.darwinSystem {
-        specialArgs = { inherit target host; };
-        modules = [
-          ./modules/mac.nix
-          ./modules/homebrew.nix
-          ./modules/tailscale.nix
-          home-manager.darwinModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "before-nix";
-            home-manager.extraSpecialArgs = {
-              inherit target;
-              gitSigningKey = host.gitSigningKey or null;
-            };
-            home-manager.users.brian = import ./home/brian.nix;
-          }
-        ] ++ lib.optional host.desktop ./modules/macos.nix
-          ++ lib.optionals (host ? secrets) [
-            sops-nix.darwinModules.sops
-            ./modules/secrets.nix
-          ];
-      };
-    in {
-      darwinConfigurations = builtins.mapAttrs mkMac (import ./hosts);
+  outputs = { nix-darwin, home-manager, sops-nix, ... }: {
+    darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
+      modules = [
+        ./modules/mac.nix
+        ./modules/macos.nix
+        ./modules/homebrew.nix
+        ./modules/tailscale.nix
+        sops-nix.darwinModules.sops
+        ./modules/secrets.nix
+        home-manager.darwinModules.home-manager
+        {
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+          home-manager.backupFileExtension = "before-nix";
+          home-manager.users.brian = import ./home/brian.nix;
+        }
+      ];
     };
+  };
 }

@@ -7,12 +7,10 @@ if [[ $(uname -sm) != 'Darwin arm64' || $(id -un) != brian ]]; then
   exit 1
 fi
 
-target=${1-$(scutil --get LocalHostName)}
-case "$target" in
-  Gigabook|Burner|MacMini) ;;
-  *) echo 'Usage: ./scripts/doctor [Gigabook|Burner|MacMini]' >&2; exit 1 ;;
-esac
-echo "Checking $target"
+if [[ $# -gt 0 && ( $# != 1 || $1 != --preflight ) ]]; then
+  echo 'Usage: ./scripts/doctor [--preflight]' >&2
+  exit 1
+fi
 
 for file in dotfiles/zsh_prompt dotfiles/aws-login.zsh; do
   /bin/zsh -n "$file"
@@ -28,7 +26,7 @@ for target_file in "$HOME"/.{zshrc,zprofile,zshenv,gitconfig}; do
   fi
 done
 
-if [[ ${2:-} == --preflight ]]; then
+if [[ ${1:-} == --preflight ]]; then
   exit 0
 fi
 
@@ -43,9 +41,9 @@ if ! command -v nix >/dev/null; then
 fi
 
 flags=(--extra-experimental-features 'nix-command flakes')
-system=".#darwinConfigurations.$target"
+system=".#darwinConfigurations.mac"
 nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
-nix "${flags[@]}" eval --raw --no-update-lock-file "$system.system.drvPath"
+nix "${flags[@]}" eval --impure --raw --no-update-lock-file "$system.system.drvPath"
 echo
 if [[ -d /run/current-system ]]; then
   for tool in python3 mise docker; do
@@ -63,5 +61,5 @@ else
   echo 'Homebrew will install or adopt these casks on the first switch:'
   bundle_args=(list --cask)
 fi
-nix "${flags[@]}" eval --raw --no-update-lock-file "$system.config.homebrew.brewfile" |
+nix "${flags[@]}" eval --impure --raw --no-update-lock-file "$system.config.homebrew.brewfile" |
   HOMEBREW_NO_AUTO_UPDATE=1 /opt/homebrew/bin/brew bundle "${bundle_args[@]}" --file=-

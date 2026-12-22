@@ -1,9 +1,8 @@
-{ lib, target, ... }:
+{ config, lib, ... }:
 {
   system.defaults = {
     dock = {
       tilesize = 42;
-    } // lib.optionalAttrs (target == "Gigabook") {
       autohide = false;
       show-recents = true;
       persistent-apps = [
@@ -17,8 +16,7 @@
         "/Applications/T3 Code (Beta).app"
         "/Applications/Spotify.app"
         "/System/Applications/System Settings.app"
-        "/Applications/Tailscale.app"
-      ];
+      ] ++ lib.optional (!config.services.tailscale.enable) "/Applications/Tailscale.app";
     };
     finder.FXPreferredViewStyle = "clmv";
   };

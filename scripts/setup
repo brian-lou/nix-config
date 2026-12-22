@@ -1,28 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ $# != 1 ]]; then
-  echo "Usage: bash $0 Burner|MacMini|Gigabook" >&2
+cd "$(dirname "$0")/.."
+if [[ ! $PWD -ef $HOME/nix-config ]]; then
+  echo "Clone the repository at $HOME/nix-config so rebuild uses this checkout." >&2
+  exit 1
+fi
+if [[ $# != 0 ]]; then
+  echo 'Usage: ./scripts/setup' >&2
   exit 2
 fi
-target=$1
-cd "$(dirname "$0")/.."
-./scripts/doctor "$target" --preflight
+./scripts/doctor --preflight
 
-config="$HOME/nix-config"
-if [[ ! $PWD -ef $config ]]; then
-  if [[ -e $config || -L $config ]]; then
-    if ! diff -qr -x result -x .git "$PWD" "$config" >/dev/null; then
-      echo "Existing $config differs from this installer. Leaving it untouched." >&2
-      exit 1
-    fi
-  else
-    cp -R "$PWD" "$config"
-  fi
-  cd "$config"
-fi
-
-echo "Setting up $target from $config"
+echo "Setting up this Mac from $PWD"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if [[ ! -x /opt/homebrew/bin/brew ]]; then
@@ -43,11 +33,30 @@ if ! command -v nix >/dev/null; then
 fi
 
 flags=(--extra-experimental-features 'nix-command flakes')
-nix "${flags[@]}" flake check --all-systems --no-build --no-update-lock-file
-nix "${flags[@]}" build --no-update-lock-file --out-link "$tmp/system" ".#darwinConfigurations.$target.system"
-sudo "$tmp/system/sw/bin/darwin-rebuild" switch --no-update-lock-file --flake ".#$target"
+nix "${flags[@]}" flake check --all-systems --no-build --impure --no-update-lock-file
+nix "${flags[@]}" build --impure --no-update-lock-file --out-link "$tmp/system" .#darwinConfigurations.mac.system
+# nix-darwin restarts the Dock before its Homebrew activation step.
+nix "${flags[@]}" eval --impure --raw --no-update-lock-file .#darwinConfigurations.mac.config.homebrew.brewfile > "$tmp/Brewfile"
+HOMEBREW_NO_AUTO_UPDATE=1 brew bundle install --no-upgrade --file="$tmp/Brewfile"
+
+# Preserve the previous Home Manager identity only on Macs that already used it.
+local_git="$HOME/.config/git/local"
+if [[ ! -e $local_git && ! -L $local_git && -L $HOME/.gitconfig &&
+      $(readlink "$HOME/.gitconfig") == /nix/store/*-home-manager-files/.gitconfig ]]; then
+  for key in user.name user.email user.signingkey commit.gpgsign; do
+    if value=$(git config --file "$HOME/.gitconfig" --get "$key"); then
+      git config --file "$tmp/identity" "$key" "$value"
+    fi
+  done
+  if [[ -f $tmp/identity ]]; then
+    mkdir -p "$HOME/.config/git"
+    install -m 600 "$tmp/identity" "$local_git"
+  fi
+fi
+
+sudo "$tmp/system/sw/bin/darwin-rebuild" switch --impure --no-update-lock-file --flake '.#mac'
 
 /usr/bin/env -i HOME="$HOME" USER=brian LOGNAME=brian SHELL=/bin/zsh \
   PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM="${TERM:-xterm-256color}" TMPDIR="${TMPDIR:-/tmp}" \
-  /bin/zsh -lic "exec ~/nix-config/scripts/doctor $target"
-echo "$target is ready. Open a new terminal. See $config/README.md for Tailscale and signing."
+  /bin/zsh -lic 'exec ~/nix-config/scripts/doctor'
+echo 'Setup complete. Open a new terminal.'

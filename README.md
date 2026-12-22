@@ -1,127 +1,74 @@
-# Brian’s Macs
+# Brian’s Mac setup
 
-One nix-darwin and Home Manager configuration for Apple Silicon Macs with
-the local account `brian`. Choose a [profile](hosts/default.nix) explicitly.
-The names select a configuration and leave macOS hostnames alone.
+One nix-darwin and Home Manager configuration for Apple Silicon Macs.
+Use the local administrator account `brian` on macOS 15 or newer.
+Back up your settings before the first switch.
 
-| Profile | Apps | Git identity | SOPS |
-| --- | --- | --- | --- |
-| Gigabook | Desktop and CLI | Work identity and SSH signing | Ready, empty |
-| Burner | Desktop and CLI | Set per repository | Disabled |
-| MacMini | CLI | Work identity and SSH signing | Ready, empty |
+## Install
 
-All profiles include [developer tools](home/features/development.nix),
-[Zsh and aliases](home/features/zsh.nix), [Git](home/features/git.nix) and
-[Homebrew](modules/homebrew.nix). Desktop profiles add Chrome, Slack, VS Code,
-T3 Code Beta, Maccy and [Mac preferences](modules/macos.nix).
-Only Gigabook includes the AWS SSO helper. It keeps its [existing mise
-installation](docs/inventory.md). The other Macs get mise through Nix for
-project-specific tool versions.
-
-## One-command setup
-
-On Gigabook, package the committed configuration from the private repo.
+If Git is unavailable, run `xcode-select --install` and finish the Apple
+installer first. Then run this in Terminal.
 
 ```sh
-cd ~/nix-config
-./scripts/package-installer > ~/Downloads/setup-mac.sh
+git clone https://github.com/brian-lou/nix-config.git ~/nix-config && ~/nix-config/scripts/setup
 ```
 
-Transfer that file directly to Downloads on the new Apple Silicon Mac.
-Sign in as the local administrator `brian`, back up any existing settings,
-and run **one** of these commands in Terminal.
+The public clone needs no GitHub login. Setup installs missing Homebrew and
+upstream Nix, builds the locked configuration, installs missing apps,
+activates it and checks a fresh login shell. Follow the administrator and
+macOS prompts. The Dock restarts. Open a new terminal when setup finishes.
+
+If an earlier installer copied a snapshot into `~/nix-config`, move that
+folder aside before cloning. Keep a backup of local edits. If the folder is
+already a Git clone, update it in place.
 
 ```sh
-bash ~/Downloads/setup-mac.sh Burner
-bash ~/Downloads/setup-mac.sh MacMini
+cd ~/nix-config && git pull --ff-only && ./scripts/setup
 ```
 
-The installer copies the snapshot to `~/nix-config`, installs missing
-Homebrew, Command Line Tools and upstream Nix, then builds, activates and
-verifies the selected profile. Follow the password and macOS prompts.
-If interrupted, rerun the same command. A different existing configuration
-is left untouched. From a trusted checkout at `~/nix-config`, run
-`~/nix-config/scripts/setup MacMini` or substitute the appropriate profile.
+The `rebuild` alias reapplies the current checkout. It does not pull
+updates. Use `./scripts/doctor` for local checks. Avoid `darwin-rebuild check`
+with this pinned release because it can activate the system.
 
-The snapshot has no Git remote. It includes the work email and all committed
-files, so keep it private. Tailscale enrollment, signing keys and
-[machine secrets](docs/secrets.md) are separate.
+## What it manages
 
-## Manual setup
+- [Nix developer tools](home/features/development.nix), Git, [Zsh and aliases](home/features/zsh.nix)
+- [Homebrew packages and apps](modules/homebrew.nix), [Dock and Finder](modules/macos.nix)
+- [Tailscale](modules/tailscale.nix) and the SOPS tools
 
-Use a reviewed checkout at `~/nix-config`, [upstream Nix](https://github.com/nix-darwin/nix-darwin#prerequisites)
-and Homebrew at `/opt/homebrew`. On a new machine, use read-only access to this
-repo or transfer a reviewed snapshot. Keep credentials and browser profiles separate.
-The Mini profile does not start an agent, enable remote login or change sleep settings.
-
-For [commit signing](home/features/git.nix), Gigabook uses `~/.ssh/id_ed25519.pub`
-and MacMini uses its own `~/.ssh/id_ed25519_macmini.pub`. Provision the Mini’s key
-on that machine. Make the matching key available through an SSH agent to the
-process that commits, including any unattended job. Register the public key
-as a GitHub signing key and add it to `~/.ssh/allowed_signers` for local
-verification. Signing does not grant push access.
-
-Set `target` to the appropriate profile in a fresh terminal.
-
-```sh
-cd ~/nix-config
-target=Burner  # Gigabook, Burner or MacMini
-./scripts/doctor "$target"
-nix --extra-experimental-features 'nix-command flakes' build --no-update-lock-file ".#darwinConfigurations.$target.system"
-```
-
-Review `result/activate` and back up the Mac. Home Manager backs up existing
-`.zshrc`, `.zprofile`, `.zshenv` and `.gitconfig` as `*.before-nix`.
-Homebrew Bundle can adopt existing apps and install missing ones.
-Automatic upgrades and cleanup are disabled. The desktop profiles may restart the Dock.
-
-## Activate
-
-Use the build above for review. Avoid `darwin-rebuild check` with this
-revision. Its activation script clears the check flag and can apply changes.
-When ready, switch to the chosen profile.
-
-```sh
-sudo ./result/sw/bin/darwin-rebuild switch --no-update-lock-file --flake ".#$target"
-```
-
-Open a fresh terminal. The `rebuild` alias always uses the activated profile.
-Run `~/nix-config/scripts/doctor MacMini` with your profile to verify the setup.
-See [machine secrets](docs/secrets.md) before enabling credentials.
+Home Manager backs up existing shell startup files and Git config as
+`*.before-nix`. Setup preserves the previous Home Manager author and signing
+settings on the Mac that used them. New Macs start without a Git identity.
+[Signing, logins and secrets](docs/secrets.md) stay local. The configuration
+does not enable Remote Login, start an agent or change sleep settings.
 
 ## Tailscale
 
-Choose the same tailnet at sign-in on each Mac. No Nix rebuild is needed.
-Get approval before connecting either new Mac to a shared tailnet.
-Ask the tailnet admin to allow the burner to initiate connections only to
-Gigabook and MacMini on approved service ports. Allow replies, but block new
-connections to the burner from every peer. Have the admin test both directions
-and verify that other destinations are denied. [Grants are additive](https://tailscale.com/docs/features/access-control/grants/grants-explained),
-so broader rules covering the burner or its user must be narrowed first.
-Keep it disconnected if the admin cannot isolate it.
+A fresh Mac gets the standalone app. Setup preserves an existing nix-darwin
+`tailscaled` service so an always-on Mac keeps its pre-login connection.
+Use the setup script for rebuilds. It checks for the existing launch daemon
+with `--impure`. A pure build only sees the default app configuration.
 
-- **Gigabook** keeps its existing standalone Tailscale app and sign-in.
-- **Burner** uses the standalone app. Open it, approve the macOS extension and
-  run `tailnet-check --policy-only` before signing in. If it passes and access
-  is approved, use the sign-in method the admin designated for the burner.
-- **MacMini** runs `tailscaled` at boot. After approval, run `sudo tailscale up`
-  once and follow the sign-in link. Avoid running the GUI client alongside it.
+After approval, sign in from the app, or run `sudo tailscale up` on a Mac
+with the background service. Verify the connected network with `tailnet-check`.
 
-Run `tailnet-check` on each Mac and compare the reported tailnet names.
-On the burner it also checks the [local policies](modules/tailscale.nix)
-that block incoming connections and ignore advertised subnet routes.
-These preferences can be changed locally. The check cannot verify the admin’s
-access rules. This setup leaves LAN traffic and macOS Remote Login unchanged.
-
-## Maintenance
-
-Use `nix flake update` for Nix inputs and review the lock diff. Keep state
-versions unchanged. Update the [AWS CLI](packages/awscli2.nix) version and
-SHA-256 together after checking Amazon’s signature with `pkgutil --check-signature`.
-
-With flakes enabled, verify all profiles without activating them.
+On a burner, **before signing in**, restrict the standalone app locally.
+Open it and approve the extension, then verify the policies.
 
 ```sh
-nix flake check --all-systems --no-build --no-update-lock-file
-nix eval --json --no-update-lock-file .#darwinConfigurations --apply 'builtins.mapAttrs (_: host: host.system.drvPath)'
+defaults write ~/Library/Preferences/io.tailscale.ipn.macsys.plist AllowIncomingConnections -string never
+defaults write ~/Library/Preferences/io.tailscale.ipn.macsys.plist UseTailscaleSubnets -string never
+tailnet-check --policy-only
+```
+
+These preferences apply only to the current Mac. Stay disconnected until
+the tailnet admin confirms that the burner can initiate connections only to
+the approved two Macs and ports, and that no peer can initiate a connection
+to the burner. The local check cannot verify the tailnet policy.
+
+## Review without activating
+
+```sh
+nix flake check --no-build --no-update-lock-file
+nix build --impure --no-update-lock-file .#darwinConfigurations.mac.system
 ```

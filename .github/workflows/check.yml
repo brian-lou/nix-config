@@ -19,5 +19,5 @@ jobs:
             experimental-features = nix-command flakes
       - name: Check flake
         run: nix flake check --all-systems --no-build --no-update-lock-file
-      - name: Evaluate every Mac system
-        run: "nix eval --json --no-update-lock-file .#darwinConfigurations --apply 'builtins.mapAttrs (_: host: host.system.drvPath)'"
+      - name: Evaluate Mac system
+        run: nix eval --raw --no-update-lock-file .#darwinConfigurations.mac.system.drvPath

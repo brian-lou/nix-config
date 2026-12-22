@@ -1,4 +1,4 @@
-{ config, lib, target, ... }:
+{ config, ... }:
 let
   home = config.home.homeDirectory;
   profileBin = "${config.home.profileDirectory}/bin";
@@ -32,7 +32,7 @@ in
       p = "cd ~/Documents/projects";
       home = "cd ~";
       force-pull = "git fetch origin && git reset --hard origin/$(git branch --show-current)";
-      rebuild = "sudo darwin-rebuild switch --no-update-lock-file --flake ~/nix-config#${target}";
+      rebuild = "~/nix-config/scripts/setup";
     };
 
     sessionVariables = {
@@ -72,7 +72,7 @@ in
       fi
 
       ${builtins.readFile ../../dotfiles/zsh_prompt}
-      ${lib.optionalString (target == "Gigabook") (builtins.readFile ../../dotfiles/aws-login.zsh)}
+      ${builtins.readFile ../../dotfiles/aws-login.zsh}
     '';
   };
 }

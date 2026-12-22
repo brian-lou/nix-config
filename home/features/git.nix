@@ -1,28 +1,14 @@
-{ config, gitSigningKey, ... }:
-let
-  home = config.home.homeDirectory;
-in
+{ config, ... }:
 {
   programs.git = {
     enable = true;
-    settings = if gitSigningKey != null then {
-      user = {
-        name = "Brian Lou";
-        email = "brian@generaltranslation.com";
-        signingKey = "${home}/.ssh/${gitSigningKey}";
-      };
-      commit.gpgSign = true;
-      gpg = {
-        format = "ssh";
-        ssh = {
-          program = "ssh-keygen";
-          allowedSignersFile = "${home}/.ssh/allowed_signers";
-        };
-      };
-    } else {
+    settings = {
       user.useConfigOnly = true;
+      gpg.format = "ssh";
+      gpg.ssh.allowedSignersFile = "~/.ssh/allowed_signers";
+      include.path = "~/.config/git/local";
     };
   };
 
-  xdg.configFile."git/config".target = "${home}/.gitconfig";
+  xdg.configFile."git/config".target = "${config.home.homeDirectory}/.gitconfig";
 }
