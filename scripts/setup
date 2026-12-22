@@ -63,4 +63,4 @@ if [[ ${1:-} == --restore-git ]]; then
   ./scripts/git-secrets restore
 fi
 echo 'Setup complete. Open a new terminal.'
-echo 'Tailscale runs in the background. See README.md for sign-in and burner restrictions.'
+echo 'Tailscale runs in the background. See README.md for sign-in instructions.'

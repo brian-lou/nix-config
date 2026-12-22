@@ -53,19 +53,14 @@ does not enable Remote Login, start an agent or change sleep settings.
 Every Mac runs `tailscaled` as a launch daemon before login. There is no
 Dock or menu bar icon. Setup checks the daemon without enrolling the Mac.
 
-In a new terminal, run `tailscale status --peers=false`. If already
-connected, use `tailnet-check` to confirm the network. Otherwise, after
-approval, use **one** of these commands and open the login link.
+Use the same steps on every Mac. In a new terminal, run
+`tailscale status --peers=false`. If signed out, run `sudo tailscale up`
+and sign in to the same tailnet. Run `tailnet-check` to confirm the network.
 
-- On a trusted Mac, run `sudo tailscale up`.
-- On the burner, run `sudo tailscale up --shields-up --accept-routes=false`
-  for the first connection. Verify the local preferences with
-  `tailnet-check --policy-only`.
-
-Keep the burner disconnected until
-the tailnet admin confirms that the burner can initiate connections only to
-the approved two Macs and ports, and that no peer can initiate a connection
-to the burner. The local check cannot verify the tailnet policy.
+If you previously enabled Shields Up, run `sudo tailscale set --shields-up=false`
+once on that Mac. This allows incoming connections from any peer permitted
+by the tailnet policy. Access to advertised subnet routes is independent of
+direct connections between these Macs.
 
 ### Switching from the app
 
