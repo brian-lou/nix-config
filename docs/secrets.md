@@ -31,6 +31,15 @@ If a matching Git config was migrated from an older setup, the key goes
 to its existing path under `~/.ssh` instead. The script refuses to overwrite
 different files. Review conflicts before retrying.
 
+Home Manager configures SSH for GitHub with
+[GitHub's published Ed25519 host key](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+On each activation it links `~/.ssh/github_identity` to the private key
+named by `user.signingkey` in `~/.config/git/local`, stripping a trailing
+`.pub`. Before the first restore the link points to `~/.ssh/git_signing`
+so restoring that key works immediately. If you change the key path by
+hand, run `rebuild` to refresh the link. GitHub must have the public key
+registered for authentication.
+
 The restored private key has no passphrase. Anyone who can read it can sign
 as you and use any SSH access granted to that key. GitHub CLI, AWS,
 Tailscale and app sessions require separate sign-in.
