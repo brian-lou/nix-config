@@ -46,15 +46,11 @@ Review `result/activate` and back up the Mac. Home Manager backs up existing
 Homebrew Bundle can adopt existing apps and install missing ones.
 Automatic upgrades and cleanup are disabled. The desktop profiles may restart the Dock.
 
-## Check and activate
+## Activate
 
-Run the check first. Resolve any flagged files in `/etc` before switching.
-
-```sh
-sudo ./result/sw/bin/darwin-rebuild check --no-update-lock-file --flake ".#$target"
-```
-
-Only when ready, apply that profile.
+Use the build above for review. Avoid `darwin-rebuild check` with this
+revision. Its activation script clears the check flag and can apply changes.
+When ready, switch to the chosen profile.
 
 ```sh
 sudo ./result/sw/bin/darwin-rebuild switch --no-update-lock-file --flake ".#$target"

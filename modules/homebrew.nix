@@ -40,11 +40,14 @@
       "ngrok"
       "session-manager-plugin"
     ] ++ lib.optionals host.desktop [
-      "google-chrome"
       "maccy"
-      "slack"
       "t3-code"
-      "visual-studio-code"
     ];
+    # macOS can block Homebrew from adopting manually installed app bundles.
+    extraConfig = lib.optionalString host.desktop ''
+      cask "google-chrome" unless File.directory?("/Applications/Google Chrome.app")
+      cask "slack" unless File.directory?("/Applications/Slack.app")
+      cask "visual-studio-code" unless File.directory?("/Applications/Visual Studio Code.app")
+    '';
   };
 }
