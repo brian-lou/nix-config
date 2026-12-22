@@ -11,4 +11,13 @@
   };
 
   xdg.configFile."git/config".target = "${config.home.homeDirectory}/.gitconfig";
+
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
+    settings."github.com" = {
+      IdentityFile = "~/.ssh/git_signing";
+      IdentitiesOnly = true;
+    };
+  };
 }
